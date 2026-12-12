@@ -38,7 +38,7 @@ def update_readme(flat: dict[str, str]) -> None:
     rows = []
     for level in range(6):
         stack = " / ".join(
-            f"{flat[f'acc_{condition}_L{level}']} · {flat[f'ece_{condition}_L{level}']}"
+            f"{flat[f'acc_{condition}_L{level}']}% · {flat[f'ece_{condition}_L{level}']}"
             for condition in CONDITIONS
             if f"acc_{condition}_L{level}" in flat
         )
