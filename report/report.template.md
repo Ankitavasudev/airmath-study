@@ -204,10 +204,11 @@ At L5 under P1, 1-NN reaches {{m_nn_acc}}% (ECE {{m_nn_ece}}), 5-NN
 {{m_logreg_ece}}), and 1-NN+TTA {{m_tta_acc}}% (ECE {{m_tta_ece}}). Accuracy is
 flat across all four — within a point — so the choice is not about recognising
 more, it is about knowing when to speak. Test-time augmentation is the clear
-winner there: the same accuracy as the baseline with several times lower
+winner there: the same accuracy as the baseline with less than half the
 calibration error, because averaging over rotations removes the variance that
 makes a single distance unstable. The best recogniser by accuracy is
-**{{best_model_l5}}** at {{best_model_acc}}%.
+**{{best_model_l5}}** at {{best_model_acc}}%. These four are measured at the
+sweep's seed 0, so treat sub-point accuracy differences as ties.
 
 ### 4.6 Selective prediction
 
@@ -240,15 +241,16 @@ mass, or a margin-based reject rule) has something to aim at.
 ## 5. Discussion and limitations
 
 Four findings are robust across seeds. Accuracy declines monotonically and
-substantially with distortion, from {{headline_acc}}% clean to {{acc_P0_L5}}% at
-the hardest level. Deskewing is the only preprocessing stage that helps accuracy,
+substantially with distortion, from {{acc_P0_L0}}% at L0 ({{headline_acc}}% on
+the full test split) to {{acc_P0_L5}}% at the hardest level. Deskewing is the
+only preprocessing stage that helps accuracy,
 and it does so at a calibration cost. Stroke-thickness normalisation hurts,
 because it removes the cue a distance metric uses. And the sharpest failure is
 selective: at a 2% error budget the pipeline accepts {{cov_P0_L0}}% of clean
 input but only {{cov_P0_L5}}% at L5, so the confidence *ranking* breaks long
-before the confidence *level* does. Test-time augmentation recovers much of that
-ranking at no accuracy cost, which is a concrete, shippable improvement over the
-current single-pass nearest neighbour.
+before the confidence *level* does. Test-time augmentation, measured at a single
+seed, recovers much of that ranking at no accuracy cost, which is a concrete,
+shippable improvement over the current single-pass nearest neighbour.
 
 The study has clear limits. The distortions are a model of camera input, not
 captured in-air data; a public mid-air dataset is the natural external check and
