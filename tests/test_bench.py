@@ -83,6 +83,18 @@ def test_metrics_punish_random_predictions():
     assert metrics.ece(probs, labels) > 0.1
 
 
+def test_component_ablation_switches_one_thing_at_a_time():
+    from bench import ablate
+
+    fields = ("angle", "shear", "scale", "shift", "elastic", "thickness", "jitter", "blur")
+    base = ablate.BASE
+    assert ablate.VARIANTS[0][1] is base
+    for name, level in ablate.VARIANTS[1:]:
+        changed = [field for field in fields if getattr(level, field) != getattr(base, field)]
+        assert changed, f"{name} changes nothing"
+        assert level.index == base.index
+
+
 def test_nearest_neighbour_recovers_separated_clusters():
     rng = np.random.default_rng(0)
     rows, labels = [], []

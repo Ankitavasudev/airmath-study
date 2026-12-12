@@ -28,9 +28,13 @@ per figure.
    product ships today, then deskew, then stroke-thickness normalisation, then
    denoising — so the result says *which step* helps instead of "preprocessing
    helped".
-3. **Four recognisers.** 1-NN (today's), k-NN, multinomial logistic regression,
+3. **A distortion-component ablation.** The hardest level is rerun with one
+   component switched off at a time (rotation, scale/translation, elastic warp,
+   stroke change, blur/noise), so the loss is attributed to a cause rather than
+   to "distortion".
+4. **Four recognisers.** 1-NN (today's), k-NN, multinomial logistic regression,
    and 1-NN with test-time augmentation.
-4. **Calibration and selective prediction.** Accuracy alone hides the failure
+5. **Calibration and selective prediction.** Accuracy alone hides the failure
    that matters in a tool people type into, so we measure ECE, risk-coverage and
    the coverage you can keep at a 2% error budget.
 
@@ -63,6 +67,7 @@ At the hardest level (L5) under P1:
 
 - Deskewing is the only stage that helps accuracy: **+4.7** points at L5.
 - Stroke-thickness normalisation *hurts* by **13.9** points (it throws away the width cue a distance metric relies on).
+- Removing the stroke change from the hardest level alone recovers **17.0** points — stroke mass, not rotation or blur, dominates the loss.
 - At a 2% error budget the shipped pipeline accepts 19.4% of L5 glyphs, against 92.5% on clean input.
 - The best recogniser at L5 is **1-NN+TTA** (69.3%).
 
@@ -80,6 +85,7 @@ bench/
   models.py       1-NN, k-NN, logistic, 1-NN+TTA
   metrics.py      accuracy, macro-F1, ECE, risk-coverage, AURC
   run.py          the sweep -> results/sweep.csv
+  ablate.py       L5 component ablation -> results/components.json
   curves.py       level-5 risk-coverage / reliability data
   plots.py        figures -> report/figures/
   summarize.py    results/sweep.csv -> results/summary.json
@@ -95,16 +101,17 @@ tests/            unit tests for every piece above
 pip install -r requirements.txt
 python scripts/fetch_mnist.py      # data/ is committed, so this is only a refresh
 python -m bench.run --full         # ~20 min on a laptop, writes results/
+python -m bench.ablate             # ~2 min, L5 component ablation
 python -m bench.curves             # ~5 min, writes results/curves_l5.npz
 python -m bench.plots              # writes report/figures/*.png
 python -m bench.summarize          # results/sweep.csv -> results/summary.json
 python -m bench.report             # fills report/report.md + docs/SUMMARY.md
 ```
 
-`make run`, `make curves`, `make figures` and `make report` do the same on a
-machine with `make`; `make repro` runs the whole chain. The report and this
-README's results block are generated from `results/summary.json`, so neither can
-quote a number the CSV does not contain.
+`make run`, `make ablate`, `make curves`, `make figures` and `make report` do the
+same on a machine with `make`; `make repro` runs the whole chain. The report and
+this README's results block are generated from `results/summary.json`, so neither
+can quote a number the CSV does not contain.
 
 ## Honest limitations
 
@@ -117,6 +124,9 @@ quote a number the CSV does not contain.
 - Selective prediction is evaluated with a single confidence signal
   (temperature-scaled 1-NN distances / model probabilities). Conformal
   prediction is the obvious next step.
+- The component ablation is one seed over 2,000 glyphs. The stroke result is far
+  outside seed noise; the small differences between the other components are not,
+  and the report does not treat them as real.
 
 ## Credit
 

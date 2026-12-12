@@ -747,6 +747,43 @@
     "coverage_at_2pct": 0.9482,
     "latency_ms": 0.492417509999359
   },
+  "components": {
+    "seed": 17,
+    "per_class": 200,
+    "n": 2000,
+    "variants": {
+      "full L5": {
+        "accuracy": 0.642,
+        "ece": 0.03547795481979847,
+        "coverage_at_2pct": 0.1975
+      },
+      "no rotation/shear": {
+        "accuracy": 0.666,
+        "ece": 0.038584695905447004,
+        "coverage_at_2pct": 0.283
+      },
+      "no scale/shift": {
+        "accuracy": 0.6175,
+        "ece": 0.04283224753290415,
+        "coverage_at_2pct": 0.1525
+      },
+      "no elastic warp": {
+        "accuracy": 0.6525,
+        "ece": 0.04043996125459671,
+        "coverage_at_2pct": 0.1835
+      },
+      "no stroke change": {
+        "accuracy": 0.8125,
+        "ece": 0.10116541830450294,
+        "coverage_at_2pct": 0.4455
+      },
+      "no blur/noise": {
+        "accuracy": 0.7155,
+        "ece": 0.0736796823963523,
+        "coverage_at_2pct": 0.3515
+      }
+    }
+  },
   "confusions": {
     "P0_L5": [
       {

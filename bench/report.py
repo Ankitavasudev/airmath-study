@@ -72,6 +72,15 @@ def update_readme(flat: dict[str, str]) -> None:
             f"- Deskewing is the only stage that helps accuracy: **{flat['d_deskew']}** points at L5.",
             f"- Stroke-thickness normalisation *hurts* by **{flat['d_thick_abs']}** points "
             f"(it throws away the width cue a distance metric relies on).",
+            *(
+                [
+                    f"- Removing the stroke change from the hardest level alone recovers "
+                    f"**{flat['worst_component_gain']}** points — stroke mass, not rotation "
+                    f"or blur, dominates the loss."
+                ]
+                if "worst_component_gain" in flat
+                else []
+            ),
             f"- At a 2% error budget the shipped pipeline accepts {flat['cov_P0_L5']}% of L5 "
             f"glyphs, against {flat['cov_P0_L0']}% on clean input.",
             f"- The best recogniser at L5 is **{flat['best_model_l5']}** "
@@ -114,26 +123,31 @@ distortion levels; reference pool of 10,800 MNIST training glyphs; four
 cumulative preprocessing conditions; four recognisers; accuracy, ECE and
 risk-coverage measured on identical inputs.
 
-**Headline.** On clean input accuracy is {_pct(float(flat['headline_acc']))}%.
+**Headline.** On clean input accuracy is {flat['headline_acc']}%.
 At the hardest distortion level the shipped pipeline drops to
-{_pct(float(flat['acc_P0_L5']))}% while its expected calibration error rises
-from {_num(float(flat['ece_P0_L0']))} to {_num(float(flat['ece_P0_L5']))} -
-the model becomes confidently wrong.
+{flat['acc_P0_L5']}% while its expected calibration error rises
+from {_num(float(flat['ece_P0_L0']))} to {_num(float(flat['ece_P0_L5']))} — the
+confidence level stays modest, but it stops ranking correct glyphs above wrong
+ones, which is what a product relies on.
 
 **What helps.** Deskewing recovers {flat['d_deskew']} points of accuracy at L5.
 Stroke-thickness normalisation *hurts* by {flat['d_thick_abs']} points: removing
 width information makes nearest-neighbour matching worse.
 
+**Where the loss comes from.** Switching off the stroke change alone recovers
+{flat['worst_component_gain']} points at L5; the next largest component is worth
+{flat['runner_up_gain']}. Stroke mass, not rotation or blur, is the dominant
+failure.
+
 **What does not.** Abstention cannot rescue the shipped pipeline: at a 2% error
-budget it can accept only {_pct(float(flat['cov_P0_L5']))}% of glyphs at L5,
-against {_pct(float(flat['cov_P0_L0']))}% on clean input.
+budget it can accept only {flat['cov_P0_L5']}% of glyphs at L5,
+against {flat['cov_P0_L0']}% on clean input.
 
 **Takeaway.** Robustness here is a preprocessing problem before it is a model
 problem, and a single temperature is not enough to detect shift - the natural
 next step is a stronger uncertainty signal (conformal prediction).
 
-**Artifact.** Code, seeds, figures and the report regenerate with `make run`,
-`make curves`, `make figures`, `make report`.
+**Artifact.** Code, seeds, figures and the report regenerate with `make repro`.
 """
     SUMMARY_MD.parent.mkdir(parents=True, exist_ok=True)
     SUMMARY_MD.write_text(summary, encoding="utf-8")
@@ -191,6 +205,28 @@ def main() -> int:
         flat["top_confusions_p0"] = ", ".join(
             f"{item['true']}→{item['pred']} ({item['rate'] * 100:.0f}%)" for item in confusions
         )
+
+    components = data.get("components", {}).get("variants", {})
+    if components:
+        full = components["full L5"]
+        table = ["| variant | accuracy | ECE |", "|---|---|---|"]
+        for name, row in components.items():
+            table.append(f"| {name} | {_pct(row['accuracy'])}% | {_num(row['ece'])} |")
+        flat["component_table"] = "\n".join(table)
+
+        gains = {
+            name.replace("no ", ""): (row["accuracy"] - full["accuracy"]) * 100
+            for name, row in components.items()
+            if name != "full L5"
+        }
+        ranked = sorted(gains.items(), key=lambda item: item[1], reverse=True)
+        worst, worst_gain = ranked[0]
+        flat["comp_full_acc"] = _pct(full["accuracy"])
+        flat["worst_component"] = worst
+        flat["worst_component_gain"] = f"{worst_gain:.1f}"
+        flat["worst_variant_acc"] = _pct(components[f"no {worst}"]["accuracy"])
+        flat["runner_up_component"] = ranked[1][0]
+        flat["runner_up_gain"] = f"{ranked[1][1]:.1f}"
 
     build(flat)
     return 0

@@ -151,7 +151,7 @@ Calibration behaves differently. Expected calibration error rises from
 absolute terms. The temperature fitted on clean validation data keeps the
 probabilities conservative, so the model is never wildly overconfident. The
 damage shows up instead in *which* inputs it is confident about: the confidence
-ranking, not the confidence level, is what breaks (Section 4.5).
+ranking, not the confidence level, is what breaks (Section 4.6).
 
 ### 4.3 Which preprocessing step earns its keep
 
@@ -171,7 +171,31 @@ The negative result is the interesting one: thinning discards stroke-width
 information that nearest-neighbour matching relies on, so a step that helps
 writer-independent template methods actively hurts a distance-based recogniser.
 
-### 4.4 Model comparison at the hardest level
+### 4.4 Which distortion component does the damage
+
+![Component ablation](figures/fig_components.png)
+
+The sweep shows accuracy falling as the input degrades, but not which part of
+"degrades" matters. Holding the hardest level fixed and switching one component
+off at a time answers that directly:
+
+{{component_table}}
+
+Removing the stroke change alone recovers {{worst_component_gain}} points
+({{comp_full_acc}}% → {{worst_variant_acc}}%), more than any other component;
+the next largest is {{runner_up_component}} at {{runner_up_gain}} points.
+Rotation, shear and the elastic warp turn out to be cheap, and removing
+scale/translation slightly *hurts*, because the base pipeline rescales every
+glyph to a 20-pixel field anyway, so a larger input resamples differently rather
+than more faithfully.
+
+This ablation is a single seed over 2,000 glyphs, so the small differences are
+within noise; the stroke result is far outside it. The practical read is that the
+first thing to fix is stroke-mass variation, not the classifier — which is also
+why the thinning step in the preprocessing ablation backfires when it removes
+that cue instead of normalising it.
+
+### 4.5 Model comparison at the hardest level
 
 ![Models at L5](figures/fig_models.png)
 
@@ -185,7 +209,7 @@ calibration error, because averaging over rotations removes the variance that
 makes a single distance unstable. The best recogniser by accuracy is
 **{{best_model_l5}}** at {{best_model_acc}}%.
 
-### 4.5 Selective prediction
+### 4.6 Selective prediction
 
 ![Risk-coverage at L5](figures/fig_risk_coverage.png)
 
@@ -202,7 +226,7 @@ four out of five writes. Abstention does not fix the shift because the confidenc
 signal — conformal prediction, or an explicit out-of-distribution score — is the
 natural next step.
 
-### 4.6 Where the errors go
+### 4.7 Where the errors go
 
 ![Confusion at L5](figures/fig_confusion.png)
 
@@ -245,6 +269,7 @@ different questions and they come apart exactly where users live.
 pip install -r requirements.txt
 python scripts/fetch_mnist.py
 python -m bench.run --full      # sweep + headline
+python -m bench.ablate          # L5 component ablation
 python -m bench.curves          # level-5 curve data
 python -m bench.plots           # all figures
 python -m bench.report          # this document, from results/summary.json

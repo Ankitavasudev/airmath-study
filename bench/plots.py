@@ -6,6 +6,7 @@
 from __future__ import annotations
 
 import csv
+import json
 from collections import defaultdict
 from pathlib import Path
 
@@ -137,6 +138,29 @@ def figure_ablation(rows: list[dict]) -> None:
     plt.close(fig)
 
 
+def figure_components() -> None:
+    payload = json.loads((RESULTS / "components.json").read_text(encoding="utf-8"))
+    variants = payload["variants"]
+    names = list(variants)
+    accuracy = [variants[name]["accuracy"] * 100 for name in names]
+    ece = [variants[name]["ece"] for name in names]
+    y = np.arange(len(names))
+
+    fig, (left, right) = plt.subplots(1, 2, figsize=(7.4, 2.9), sharey=True)
+    left.barh(y, accuracy, color=COLORS["P0"], height=0.6)
+    left.set_yticks(y, names)
+    left.set_xlim(50, 90)
+    left.set_title("Accuracy at L5 (%)")
+    right.barh(y, ece, color=COLORS["P2"], height=0.6)
+    right.set_yticks(y, names)
+    right.set_title("ECE at L5")
+    left.invert_yaxis()
+    fig.suptitle("One component switched off at the hardest level", fontsize=10)
+    fig.tight_layout()
+    fig.savefig(FIGURES / "fig_components.png", bbox_inches="tight")
+    plt.close(fig)
+
+
 def figure_models(rows: list[dict]) -> None:
     models = ("1-NN", "k-NN(k=5)", "LogReg", "1-NN+TTA")
     fig, (left, right) = plt.subplots(1, 2, figsize=(7.4, 2.7))
@@ -224,6 +248,8 @@ def main() -> int:
     figure_perturbation()
     figure_accuracy_ece(rows)
     figure_ablation(rows)
+    if (RESULTS / "components.json").exists():
+        figure_components()
     figure_models(rows)
     if (RESULTS / "curves_l5.npz").exists():
         figure_risk_coverage()

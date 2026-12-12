@@ -76,6 +76,10 @@ def main() -> int:
     if headline_path.exists():
         summary["headline"] = json.loads(headline_path.read_text(encoding="utf-8"))
 
+    components_path = RESULTS / "components.json"
+    if components_path.exists():
+        summary["components"] = json.loads(components_path.read_text(encoding="utf-8"))
+
     confusion_path = RESULTS / "confusion_l5.npz"
     if confusion_path.exists():
         blob = np.load(confusion_path)
@@ -115,6 +119,12 @@ def main() -> int:
                 f"  {condition} {name:<10} acc={metrics['accuracy']['mean'] * 100:5.1f}% "
                 f"ece={metrics['ece']['mean']:.3f} aurc={metrics['aurc']['mean']:.3f}"
             )
+
+    if "components" in summary:
+        comp = summary["components"]["variants"]
+        print("\nL5 component ablation (accuracy)")
+        for name, row in comp.items():
+            print(f"  {name:18s} acc={row['accuracy'] * 100:5.1f}% ece={row['ece']:.3f}")
 
     if "headline" in summary:
         head = summary["headline"]
