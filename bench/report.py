@@ -37,12 +37,12 @@ def update_readme(flat: dict[str, str]) -> None:
     """Fill the README results block from the same numbers the report uses."""
     rows = []
     for level in range(6):
-        stack = " / ".join(
-            f"{flat[f'acc_{condition}_L{level}']}% · {flat[f'ece_{condition}_L{level}']}"
+        cells = [
+            f"{flat[f'acc_{condition}_L{level}']}% / {flat[f'ece_{condition}_L{level}']}"
             for condition in CONDITIONS
             if f"acc_{condition}_L{level}" in flat
-        )
-        rows.append(f"| L{level} | {stack} |")
+        ]
+        rows.append("| L" + str(level) + " | " + " | ".join(cells) + " |")
 
     model_rows = []
     for name, key in MODEL_KEYS.items():
