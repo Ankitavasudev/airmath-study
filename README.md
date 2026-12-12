@@ -6,9 +6,10 @@
 
 [AirMath](https://github.com/Ankitavasudev/airmath) is a small tool: you write an
 equation in the air with your finger and it prints the answer on the webcam
-frame. It reports ~97% on a holdout of the MNIST subset it ships. That number is
-real, but it is measured on clean, centred, upright digits — which is not what a
-camera sees.
+frame. Its README used to quote ~97% on a holdout of the MNIST subset it ships.
+That holdout number is real, but it is measured on clean, centred, upright
+digits — which is not what a camera sees. On the full 10,000-glyph test split
+the same pipeline does worse; the results block below is that measurement.
 
 This repository asks the question the product actually depends on:
 
