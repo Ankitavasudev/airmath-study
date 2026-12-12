@@ -112,9 +112,10 @@ rather than a byte-identical replay of the app.
 ### 3.4 Recognisers
 
 Four models are compared at the hardest level: 1-NN with a temperature fitted on
-validation NLL (the shipped model), distance-weighted 5-NN, multinomial logistic
-regression, and 1-NN with test-time augmentation over ±8° rotations. All expose
-`predict_proba`, so calibration and abstention are measured on the same scale.
+validation NLL (the shipped classifier, calibrated), distance-weighted 5-NN,
+multinomial logistic regression, and 1-NN with test-time augmentation over ±8°
+rotations. All expose `predict_proba`, so calibration and abstention are measured
+on the same scale.
 
 ### 3.5 Metrics
 
